@@ -1,49 +1,83 @@
+import argparse
 import csv
+import os
 import re
-import sys
 from concurrent.futures import ThreadPoolExecutor, as_completed
+from typing import Callable, Dict, List
+
 from abyssinica import romanization
 from fidel import Transliterate
-from typing import List
-from src.models import Book
+
+from src.amharic_text import authors_match, skel
 from src.enrichment import GoogleBooksEnricher
-from src.scrapers.goodreads import GoodreadsScraper
+from src.models import Book
+from src.scrapers.booksiteethiopia import BookSiteEthiopiaScraper
 from src.scrapers.ethiobookreview import EthioBookReviewScraper
-from src.scrapers.mereb import MerebScraper
-from src.scrapers.hahubooks import HahuBooksScraper
 from src.scrapers.gebeyaaddis import GebeyaAddisScraper
+from src.scrapers.goodreads import GoodreadsScraper
+from src.scrapers.hahubooks import HahuBooksScraper
+from src.scrapers.mereb import MerebScraper
+from src.scrapers.openlibrary import OpenLibraryScraper
 from src.scrapers.soderestore import SodereStoreScraper
+from src.scrapers.telegram import TelegramScraper
+
+OUTPUT_FILENAME = "data/ethiopian_books.csv"
+FIELDNAMES = [
+    "title",
+    "title_en",
+    "title_romanized",
+    "author",
+    "author_romanized",
+    "description",
+    "published_at",
+    "language",
+    "page_count",
+    "cover_image",
+    "publisher",
+    "isbn",
+    "source",
+    "url",
+    "category",
+]
 
 
-def save_books_to_csv(books: List[Book], filename: str):
-    fieldnames = [
-        "title",
-        "title_en",
-        "title_romanized",
-        "author",
-        "author_romanized",
-        "description",
-        "published_at",
-        "language",
-        "page_count",
-        "cover_image",
-        "publisher",
-        "isbn",
-        "source",
-        "url",
-        "category",
-    ]
-
+def save_books_to_csv(books: List[Book], filename: str, existing_rows: List[dict] = ()):
     with open(filename, "w", newline="", encoding="utf-8") as output_file:
         dict_writer = csv.DictWriter(
-            output_file, fieldnames=fieldnames, extrasaction="ignore"
+            output_file, fieldnames=FIELDNAMES, extrasaction="ignore"
         )
         dict_writer.writeheader()
+        for row in existing_rows:
+            dict_writer.writerow(row)
         for book in books:
             dict_writer.writerow(book.to_dict())
 
 
+def load_existing_rows(filename: str) -> List[dict]:
+    if not os.path.exists(filename):
+        return []
+    with open(filename, newline="", encoding="utf-8") as f:
+        return list(csv.DictReader(f))
+
+
 def main():
+    parser = argparse.ArgumentParser(description="Scrape Ethiopian/Amharic book metadata.")
+    parser.add_argument(
+        "--sources",
+        help="Comma-separated sources to run (default: all). "
+        "Options: mereb, ethiobookreview, goodreads, hahubooks, gebeyaaddis, "
+        "soderestore, openlibrary, booksite, telegram",
+    )
+    parser.add_argument(
+        "--append",
+        action="store_true",
+        help=f"Keep the rows already in {OUTPUT_FILENAME} and only add books not in it.",
+    )
+    parser.add_argument(
+        "--no-enrich", action="store_true", help="Skip Google Books enrichment."
+    )
+    args = parser.parse_args()
+
     LIMIT_PER_SOURCE = 5000
     EXCLUDE_AUTHORS = [
         # r"Abiy\s*Ahmed",
@@ -54,6 +88,19 @@ def main():
 
     all_books: List[Book] = []
     seen_titles = set()
+    # Spelling-variant-insensitive title key -> authors seen under it, so
+    # "ማኅበራዊ"/"ማህበራዊ" or "ፍቅር"/"ፍቀር" by the same author count as one book.
+    seen_title_skeletons: Dict[str, List[str]] = {}
+
+    def remember(title: str, author: str):
+        seen_titles.add(" ".join(title.strip().lower().split()))
+        seen_title_skeletons.setdefault(skel(title), []).append(author)
+
+    existing_rows = load_existing_rows(OUTPUT_FILENAME) if args.append else []
+    for row in existing_rows:
+        remember(row["title"], row["author"])
+    if existing_rows:
+        print(f"Appending to {len(existing_rows)} existing books in {OUTPUT_FILENAME}.")
 
     def add_books_if_unique(new_books: List[Book]):
         count = 0
@@ -66,11 +113,11 @@ def main():
                 continue
 
             # Ensure Author is in Amharic if it's currently in English
-            if book.author and not re.search(r"[\u1200-\u137F]", book.author):
+            if book.author and not re.search(r"[ሀ-፿]", book.author):
                 try:
                     # If it has no Ethiopic characters, assume it's English/Latin and convert
                     book.author_romanized = (
-                        book.author
+                        book.author_romanized or book.author
                     )  # Save original English as romanized
                     # Lowercase is required for fidel to handle capitalization correctly
                     book.author = Transliterate(book.author.lower()).transliterate()
@@ -93,86 +140,52 @@ def main():
                     book.author_romanized = None
 
             norm_title = " ".join(book.title.strip().lower().split())
-            if norm_title not in seen_titles:
-                seen_titles.add(norm_title)
-                all_books.append(book)
-                count += 1
+            if norm_title in seen_titles:
+                continue
+            if any(
+                authors_match(book.author, a)
+                for a in seen_title_skeletons.get(skel(book.title), [])
+            ):
+                continue
+            remember(book.title, book.author)
+            all_books.append(book)
+            count += 1
         return count
 
-    # 1. Scrape Mereb
-    try:
-        print("\nStarting Mereb Scraper...")
-        mereb_scraper = MerebScraper()
-        mereb_books = mereb_scraper.scrape(limit=LIMIT_PER_SOURCE)
-        added = add_books_if_unique(mereb_books)
-        print(
-            f"Finished Mereb. Collected {len(mereb_books)} books. Added {added} unique."
-        )
-    except Exception as e:
-        print(f"Mereb Scraper failed: {e}")
+    def known_authors() -> List[str]:
+        return [r["author"] for r in existing_rows] + [b.author for b in all_books]
 
-    # 2. Scrape EthioBookReview
-    try:
-        print("\nStarting EthioBookReview Scraper...")
-        ebr_scraper = EthioBookReviewScraper()
-        ebr_books = ebr_scraper.scrape(limit=LIMIT_PER_SOURCE)
-        added = add_books_if_unique(ebr_books)
-        print(
-            f"Finished EthioBookReview. Collected {len(ebr_books)} books. Added {added} unique."
-        )
-    except Exception as e:
-        print(f"EthioBookReview Scraper failed: {e}")
+    sources: List[tuple[str, str, Callable[[], object]]] = [
+        ("mereb", "Mereb", MerebScraper),
+        ("ethiobookreview", "EthioBookReview", EthioBookReviewScraper),
+        ("goodreads", "Goodreads", GoodreadsScraper),
+        ("hahubooks", "HahuBooks", HahuBooksScraper),
+        ("gebeyaaddis", "GebeyaAddis", GebeyaAddisScraper),
+        ("soderestore", "SodereStore", SodereStoreScraper),
+        ("openlibrary", "OpenLibrary", OpenLibraryScraper),
+        ("booksite", "BookSiteEthiopia", BookSiteEthiopiaScraper),
+        # Telegram runs last: it validates author names against everything collected so far.
+        ("telegram", "Telegram", lambda: TelegramScraper(known_authors=known_authors())),
+    ]
+    selected = {s.strip() for s in args.sources.split(",")} if args.sources else None
+    if selected:
+        unknown = selected - {key for key, _, _ in sources}
+        if unknown:
+            parser.error(f"Unknown source(s): {', '.join(sorted(unknown))}")
 
-    # 3. Scrape Goodreads
-    try:
-        print("\nStarting Goodreads Scraper...")
-        gr_scraper = GoodreadsScraper()
-        gr_books = gr_scraper.scrape(limit=LIMIT_PER_SOURCE)
-        added = add_books_if_unique(gr_books)
-        print(
-            f"Finished Goodreads. Collected {len(gr_books)} books. Added {added} unique."
-        )
-    except Exception as e:
-        print(f"Goodreads Scraper failed: {e}")
+    for step, (key, name, make_scraper) in enumerate(sources, 1):
+        if selected and key not in selected:
+            continue
+        try:
+            print(f"\n{step}. Starting {name} Scraper...")
+            books = make_scraper().scrape(limit=LIMIT_PER_SOURCE)
+            added = add_books_if_unique(books)
+            print(f"Finished {name}. Collected {len(books)} books. Added {added} unique.")
+        except Exception as e:
+            print(f"{name} Scraper failed: {e}")
 
-    # 4. Scrape HahuBooks
-    try:
-        print("\nStarting HahuBooks Scraper...")
-        hahu_scraper = HahuBooksScraper()
-        hahu_books = hahu_scraper.scrape(limit=LIMIT_PER_SOURCE)
-        added = add_books_if_unique(hahu_books)
-        print(
-            f"Finished HahuBooks. Collected {len(hahu_books)} books. Added {added} unique."
-        )
-    except Exception as e:
-        print(f"HahuBooks Scraper failed: {e}")
-
-    # 5. Scrape GebeyaAddis
-    try:
-        print("\nStarting GebeyaAddis Scraper...")
-        ga_scraper = GebeyaAddisScraper()
-        ga_books = ga_scraper.scrape(limit=LIMIT_PER_SOURCE)
-        added = add_books_if_unique(ga_books)
-        print(
-            f"Finished GebeyaAddis. Collected {len(ga_books)} books. Added {added} unique."
-        )
-    except Exception as e:
-        print(f"GebeyaAddis Scraper failed: {e}")
-
-    # 6. Scrape SodereStore
-    try:
-        print("\nStarting SodereStore Scraper...")
-        ss_scraper = SodereStoreScraper()
-        ss_books = ss_scraper.scrape(limit=LIMIT_PER_SOURCE)
-        added = add_books_if_unique(ss_books)
-        print(
-            f"Finished SodereStore. Collected {len(ss_books)} books. Added {added} unique."
-        )
-    except Exception as e:
-        print(f"SodereStore Scraper failed: {e}")
-
-    # 7. Enrich Data with Google Books API
-    if all_books:
+    # Enrich Data with Google Books API
+    if all_books and not args.no_enrich:
         print("\nStarting Google Books Enrichment...")
         enricher = GoogleBooksEnricher()
 
@@ -208,11 +221,13 @@ def main():
         else:
             print("No books needed enrichment.")
 
-    # 8. Save Combined Results
-    output_filename = "data/ethiopian_books.csv"
-    if all_books:
-        save_books_to_csv(all_books, output_filename)
-        print(f"\nSUCCESS: Saved total of {len(all_books)} books to {output_filename}")
+    # Save Combined Results
+    if all_books or existing_rows:
+        save_books_to_csv(all_books, OUTPUT_FILENAME, existing_rows)
+        print(
+            f"\nSUCCESS: Saved {len(existing_rows) + len(all_books)} books "
+            f"({len(all_books)} new) to {OUTPUT_FILENAME}"
+        )
     else:
         print("\nNo books collected from any source.")
 
