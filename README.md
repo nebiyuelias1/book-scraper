@@ -11,12 +11,17 @@ Collect data on Ethiopian books from multiple online sources and unify them into
   - [HahuBooks](https://www.hahubooks.com)
   - [GebeyaAddis](https://www.gebeyaaddis.com)
   - [SodereStore](https://soderestore.com)
+  - [Open Library](https://openlibrary.org/search?q=language%3Aamh) (Amharic-language works; mostly Library of Congress records)
+  - [BookSite Ethiopia](https://www.booksiteethiopia.com/product-category/amharic-books/) (Amharic Books category)
+  - Public Telegram channels of Ethiopian bookstores and book-review/sharing channels (see `CHANNELS` in `src/scrapers/telegram.py`)
 - **Data Enrichment**: Integrates with **Google Books API** to fill missing details like ISBN, page counts, publisher, and publication dates.
 - **Romanization**: Automatically generates Latin-character phonetic versions (transliteration) of Amharic titles and authors using the `abyssinica` library.
 - **Amharic Script Normalization**: Automatically detects English/Latin author names and converts them to Amharic script using the `fidel` library to ensure consistency across the dataset.
+- **Library of Congress Romanization → Fidel**: Library catalogues store Amharic titles romanized (`Ṭequr dam`); `src/amharic_text.py` converts them back to Ethiopic script (`ጥቁር ደም`) and keeps the original in `title_romanized` / `author_romanized`.
+- **Telegram Extraction**: Pulls title/author/pages/genre/year from labeled posts (`ርዕስ፦ … ደራሲ፦ …`), PDF file names (`ርዕስ_በደራሲ.pdf`) and quoted titles in prose. Names from file names and prose are only accepted when they match an author already collected from the other sources. Channels that share PDFs contribute metadata only; their posts are never linked (`url` is left blank).
 - **Category Extraction**: Extracts book categories and genres from all sources where available.
 - **Unified Data Model**: Standardizes fields across different sources.
-- **Deduplication**: Filters out duplicate books based on normalized titles.
+- **Deduplication**: Filters out duplicate books based on normalized titles, plus spelling variants of the same title by the same author (ሀ/ሐ/ኀ, ሰ/ሠ, አ/ዐ, ጸ/ፀ, vowel-order differences).
 - **Filtering**: Ability to exclude books by specific authors.
 
 ## Project Structure
@@ -27,6 +32,7 @@ Collect data on Ethiopian books from multiple online sources and unify them into
 ├── src/
 │   ├── models.py           # Book data model
 │   ├── enrichment.py       # Google Books API integration
+│   ├── amharic_text.py     # LC romanization → fidel, variant-aware matching
 │   └── scrapers/           # Source-specific scraper implementations
 │       ├── base_scraper.py # Abstract base class
 │       ├── goodreads.py    # Goodreads implementation
@@ -34,7 +40,10 @@ Collect data on Ethiopian books from multiple online sources and unify them into
 │       ├── ethiobookreview.py # EthioBookReview implementation
 │       ├── hahubooks.py    # HahuBooks implementation
 │       ├── gebeyaaddis.py  # GebeyaAddis implementation
-│       └── soderestore.py  # SodereStore implementation
+│       ├── soderestore.py  # SodereStore implementation
+│       ├── openlibrary.py  # Open Library implementation
+│       ├── booksiteethiopia.py # BookSite Ethiopia implementation
+│       └── telegram.py     # Telegram channels implementation
 ├── main.py                 # Orchestration script
 └── .venv/                  # Python virtual environment
 ```
@@ -86,6 +95,16 @@ To run the full scraping process:
 
 ```bash
 python3 main.py
+```
+
+Run only some sources, or add new books to the existing CSV instead of rebuilding it:
+
+```bash
+# Only the listed sources; keep existing rows in data/ethiopian_books.csv and append new books
+python3 main.py --sources openlibrary,booksite,telegram --append
+
+# Skip Google Books enrichment (e.g. without an API key the daily quota runs out quickly)
+python3 main.py --no-enrich
 ```
 
 ### Configuration
