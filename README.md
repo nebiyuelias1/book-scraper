@@ -21,7 +21,7 @@ Collect data on Ethiopian books from multiple online sources and unify them into
 - **Telegram Extraction**: Pulls title/author/pages/genre/year from labeled posts (`ርዕስ፦ … ደራሲ፦ …`), PDF file names (`ርዕስ_በደራሲ.pdf`) and quoted titles in prose. Names from file names and prose are only accepted when they match an author already collected from the other sources. Channels that share PDFs contribute metadata only; their posts are never linked (`url` is left blank).
 - **Category Extraction**: Extracts book categories and genres from all sources where available.
 - **Unified Data Model**: Standardizes fields across different sources.
-- **Deduplication**: Filters out duplicate books based on normalized titles, plus spelling variants of the same title by the same author (ሀ/ሐ/ኀ, ሰ/ሠ, አ/ዐ, ጸ/ፀ, vowel-order differences).
+- **Deduplication**: `DuplicateIndex` (`src/amharic_text.py`) skips a book already collected under a spelling variant, with or without its subtitle, or with the author spelled differently. Different volumes are kept. Duplicates it can't recognise are listed in `data/known_duplicates.csv` and never added. Run its tests with `python3 -m unittest discover -s tests`.
 - **Filtering**: Ability to exclude books by specific authors.
 
 ## Project Structure

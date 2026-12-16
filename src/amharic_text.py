@@ -10,6 +10,7 @@
 """
 import re
 import unicodedata
+from difflib import SequenceMatcher
 from typing import Iterable, Optional, Tuple
 
 ETHIOPIC = re.compile(r"[ሀ-፿]")
@@ -95,7 +96,7 @@ def fold(s: Optional[str]) -> str:
     out = []
     for c in unicodedata.normalize("NFC", s or ""):
         o = ord(c)
-        if 0x1200 <= o <= 0x137F:
+        if 0x1200 <= o <= 0x135A:  # syllables only, not numerals
             base, order = o & ~7, o & 7
             base = _FOLD_ROWS.get(base, base)
             if base in (0x1200, 0x12A0) and order == 3:
@@ -111,7 +112,7 @@ def skel(s: Optional[str]) -> str:
     out = []
     for c in fold(s):
         o = ord(c)
-        out.append(chr(o & ~7) if 0x1200 <= o <= 0x137F and (o & 7) < 7 else c)
+        out.append(chr(o & ~7) if 0x1200 <= o <= 0x135A and (o & 7) < 7 else c)
     return "".join(out)
 
 
@@ -164,3 +165,116 @@ def split_script(text: str) -> Tuple[str, str]:
     eth = " ".join(w for w in words if ETHIOPIC.search(w) or w.isdigit())
     lat = " ".join(w for w in words if re.search(r"[A-Za-z]", w) and not ETHIOPIC.search(w))
     return (eth, lat) if eth and lat else (" ".join(words), "")
+
+
+# ---------------------------------------------------------------- duplicate detection
+_SUBTITLE_SPLIT = re.compile(r"\s*[:፡(\[፣,]|\s*[-–—]+\s|\s[-–—]+")
+_VOLUME_WORDS = {skel(w) for w in ("ቅጽ", "ቅፅ", "ክፍል", "ጥራዝ", "ቁ", "ቁጥር", "መጽሐፍ", "vol", "volume", "part", "book", "no")}
+_NUMBER_WORDS = {
+    skel(w): n
+    for n, words in enumerate((
+        ("አንድ", "አንደኛ", "one", "፩"), ("ሁለት", "ሁለተኛ", "ኹለት", "two", "፪"), ("ሦስት", "ሦስተኛ", "three", "፫"),
+        ("አራት", "አራተኛ", "four", "፬"), ("አምስት", "አምስተኛ", "five", "፭"), ("ስድስት", "ስድስተኛ", "six", "፮"),
+        ("ሰባት", "ሰባተኛ", "seven", "፯"), ("ስምንት", "ስምንተኛ", "eight", "፰"), ("ዘጠኝ", "ዘጠነኛ", "nine", "፱"),
+        ("አሥር", "አሥረኛ", "ten", "፲")), 1)
+    for w in words
+}
+
+
+def _ratio(a: str, b: str) -> float:
+    return SequenceMatcher(None, a, b, autojunk=False).ratio() if a and b else 0.0
+
+
+def volume_number(title: str) -> int:
+    """Volume/part number of a title; 1 when it has none. Four-digit numbers are years."""
+    words = re.findall(r"\w+", title or "")
+    for i, w in enumerate(words):
+        value = int(w) if re.fullmatch(r"[0-9]{1,2}", w) else _NUMBER_WORDS.get(skel(w))
+        if value and i and (i == len(words) - 1 or skel(words[i - 1]) in _VOLUME_WORDS):
+            return value
+    return 1
+
+
+_AND_OTHERS = re.compile(r"\s+እና\s+ሌሎች(?:ም)?\s*$")
+_ABRIDGED = skel("አጭር")
+
+
+def _different_wording(a: str, b: str) -> bool:
+    """True when the titles differ by a whole word or number rather than by spelling:
+    "በሀገር ውስጥ …" / "በውጭ ሀገራት …", "የ17ቱ ቀን …" / "የ6ቱ ቀን …", "አጭር …" / "…"."""
+    na, nb = (sorted(n for n in re.findall(r"[0-9]+", t) if len(n) < 4) for t in (a, b))
+    if na and nb and na != nb:
+        return True
+    wa, wb = ([skel(w) for w in re.findall(r"\w+", t)] for t in (a, b))
+    if (wa[:1] == [_ABRIDGED]) != (wb[:1] == [_ABRIDGED]):
+        return True
+    ja, jb = "".join(wa), "".join(wb)
+    odd = lambda ws, others, joined: any(
+        len(w) >= 3 and w not in joined and max((_ratio(w, o) for o in others), default=0) < 0.5 for w in ws)
+    return odd(wa, wb, jb) and odd(wb, wa, ja)
+
+
+def _same_author(a: str, b: str) -> bool:
+    ta, tb = ([skel(t) for t in re.split(r"[\s.]+", re.sub(r"\(.*?\)", " ", n))
+               if skel(t) and not _HONORIFIC.match(t)] for n in (a, b))
+    ka, kb = "".join(ta), "".join(tb)
+    if not ka or not kb:
+        return False
+    return (ka in kb or kb in ka or _ratio(ka, kb) >= 0.75
+            or _ratio("".join(sorted(ta)), "".join(sorted(tb))) >= 0.9)  # name order swapped
+
+
+class DuplicateIndex:
+    """Finds a book already collected under a slightly different title or author spelling.
+
+    Ignores spelling variants and a subtitle only one side has. Different volumes, or the
+    same main title with two different subtitles, are different books.
+    """
+
+    TITLE_MIN = 0.88
+
+    def __init__(self):
+        self._books = []
+
+    @staticmethod
+    def _profile(title: str, author: Optional[str]):
+        title = _AND_OTHERS.sub("", (title or "").strip())  # "X እና ሌሎች" (X and other stories)
+        parts = _SUBTITLE_SPLIT.split(title, maxsplit=1)
+        main, sub = skel(parts[0]), skel(parts[1]) if len(parts) > 1 else ""
+        if len(main) < 2:
+            main, sub = skel(title), ""
+        author = "" if not author or author == "Unknown Author" else author
+        return main, sub, skel(title), volume_number(title), author, parts[0], title
+
+    def add(self, title: str, author: Optional[str]):
+        self._books.append((self._profile(title, author), title, author))
+
+    def find(self, title: str, author: Optional[str]) -> Optional[Tuple[str, Optional[str]]]:
+        """The (title, author) already indexed that this book duplicates, or None."""
+        new = self._profile(title, author)
+        for old, old_title, old_author in self._books:
+            if self._same_book(new, old):
+                return old_title, old_author
+        return None
+
+    def _same_book(self, a, b) -> bool:
+        (main, sub, full, vol, author, main_text, text), (o_main, o_sub, o_full, o_vol, o_author, o_main_text, o_text) = a, b
+        if not full or not o_full or vol != o_vol:
+            return False
+        same_full = full == o_full or self._close(full, o_full)
+        if not same_full:
+            if sub and o_sub and _ratio(sub, o_sub) < 0.6:
+                return False
+            if not (main == o_main or self._close(main, o_main)
+                    or self._close(main, o_full) or self._close(full, o_main)):
+                return False
+        if not author or not o_author or bool(ETHIOPIC.search(author)) != bool(ETHIOPIC.search(o_author)):
+            return full == o_full  # nothing to compare the author with: be strict
+        if main != o_main and _different_wording(text, o_text) and _different_wording(main_text, o_main_text):
+            return False
+        return _same_author(author, o_author)
+
+    def _close(self, a: str, b: str) -> bool:
+        if not a or not b or 2 * min(len(a), len(b)) / (len(a) + len(b)) < self.TITLE_MIN:
+            return False
+        return _ratio(a, b) >= self.TITLE_MIN

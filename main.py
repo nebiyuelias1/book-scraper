@@ -3,12 +3,12 @@ import csv
 import os
 import re
 from concurrent.futures import ThreadPoolExecutor, as_completed
-from typing import Callable, Dict, List
+from typing import Callable, List
 
 from abyssinica import romanization
 from fidel import Transliterate
 
-from src.amharic_text import authors_match, skel
+from src.amharic_text import DuplicateIndex
 from src.enrichment import GoogleBooksEnricher
 from src.models import Book
 from src.scrapers.booksiteethiopia import BookSiteEthiopiaScraper
@@ -22,6 +22,9 @@ from src.scrapers.soderestore import SodereStoreScraper
 from src.scrapers.telegram import TelegramScraper
 
 OUTPUT_FILENAME = "data/ethiopian_books.csv"
+# Duplicates confirmed by hand that DuplicateIndex can't tell are the same book
+# (columns: title, author, duplicate_of). Never added, so --append doesn't bring them back.
+KNOWN_DUPLICATES_FILENAME = "data/known_duplicates.csv"
 FIELDNAMES = [
     "title",
     "title_en",
@@ -88,13 +91,16 @@ def main():
 
     all_books: List[Book] = []
     seen_titles = set()
-    # Spelling-variant-insensitive title key -> authors seen under it, so
-    # "ማኅበራዊ"/"ማህበራዊ" or "ፍቅር"/"ፍቀር" by the same author count as one book.
-    seen_title_skeletons: Dict[str, List[str]] = {}
+    # Catches the same book under a spelling variant, with or without its subtitle, or with
+    # the author spelled differently by another source.
+    seen_books = DuplicateIndex()
+    known_duplicates = {
+        (row["title"], row["author"]) for row in load_existing_rows(KNOWN_DUPLICATES_FILENAME)
+    }
 
     def remember(title: str, author: str):
         seen_titles.add(" ".join(title.strip().lower().split()))
-        seen_title_skeletons.setdefault(skel(title), []).append(author)
+        seen_books.add(title, author)
 
     existing_rows = load_existing_rows(OUTPUT_FILENAME) if args.append else []
     for row in existing_rows:
@@ -142,10 +148,9 @@ def main():
             norm_title = " ".join(book.title.strip().lower().split())
             if norm_title in seen_titles:
                 continue
-            if any(
-                authors_match(book.author, a)
-                for a in seen_title_skeletons.get(skel(book.title), [])
-            ):
+            if (book.title, book.author) in known_duplicates:
+                continue
+            if seen_books.find(book.title, book.author):
                 continue
             remember(book.title, book.author)
             all_books.append(book)

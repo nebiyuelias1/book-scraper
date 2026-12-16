@@ -184,6 +184,8 @@ class TelegramScraper(BaseScraper):
                 found["title"] = c
         if "title" not in found:
             return None
+        # A second label left in the value ("መጽሐፍ: ርዕስ :- X")
+        found["title"] = re.sub(r"^.*?(?:ርዕስ|ርእስ)\s*[:፡፦\-–]+\s*", "", found["title"])
         raw_title = re.split(r'\s["“”»]\s|\s(?:ሁለተኛ|ሦስተኛ|ሶስተኛ|አራተኛ|አምስተኛ|\d+ኛ)\s*ዕትም|ለንባብ', found["title"])[0]
         title, title_en = split_script(_clean(raw_title))
         author = _clean_author(found["author"])
