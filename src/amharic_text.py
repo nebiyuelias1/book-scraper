@@ -189,8 +189,10 @@ def volume_number(title: str) -> int:
     """Volume/part number of a title; 1 when it has none. Four-digit numbers are years."""
     words = re.findall(r"\w+", title or "")
     for i, w in enumerate(words):
-        value = int(w) if re.fullmatch(r"[0-9]{1,2}", w) else _NUMBER_WORDS.get(skel(w))
-        if value and i and (i == len(words) - 1 or skel(words[i - 1]) in _VOLUME_WORDS):
+        n = w[:-1] if w.endswith("ኛ") else w  # "2ኛ", "፪ኛ"
+        value = int(n) if re.fullmatch(r"[0-9]{1,2}", n) else _NUMBER_WORDS.get(skel(n)) or _NUMBER_WORDS.get(skel(w))
+        if value and i and (i == len(words) - 1 or skel(words[i - 1]) in _VOLUME_WORDS
+                            or (w.endswith("ኛ") and skel(words[i + 1]) in _VOLUME_WORDS)):
             return value
     return 1
 

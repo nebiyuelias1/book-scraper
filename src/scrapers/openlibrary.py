@@ -1,3 +1,4 @@
+import csv
 import re
 import time
 import unicodedata
@@ -26,7 +27,13 @@ class OpenLibraryScraper(BaseScraper):
     Most records come from Library of Congress cataloguing, so titles/authors are in
     ALA-LC romanization; these are converted back to fidel and the original kept as
     ``*_romanized``. Records whose title can't be converted are skipped.
+
+    Records tagged Ge'ez are only taken when listed in GEEZ_FILE: the tag is also on European
+    editions, Bible printings, prayer leaflets and plain mistakes. The file holds the title,
+    author and language as corrected by hand; everything else comes from the API.
     """
+
+    GEEZ_FILE = "data/geez_openlibrary_books.csv"
 
     API_URL = "https://openlibrary.org/search.json"
     FIELDS = ("key,title,author_name,first_publish_year,publisher,isbn,"
@@ -37,12 +44,12 @@ class OpenLibraryScraper(BaseScraper):
     def __init__(self):
         self.headers = {"User-Agent": "ethiopian-book-scraper/1.0 (catalogue research)"}
 
-    def _fetch_docs(self, limit: int) -> List[dict]:
+    def _fetch_docs(self, limit: int, language: str = "amh") -> List[dict]:
         docs, page = [], 1
         while len(docs) < limit:
             print(f"[OpenLibrary] Fetching page {page}...")
             resp = requests.get(self.API_URL, headers=self.headers, timeout=180, params={
-                "q": "language:amh", "fields": self.FIELDS, "limit": self.PAGE_SIZE, "page": page,
+                "q": f"language:{language}", "fields": self.FIELDS, "limit": self.PAGE_SIZE, "page": page,
             })
             resp.raise_for_status()
             batch = resp.json().get("docs", [])
@@ -52,6 +59,21 @@ class OpenLibraryScraper(BaseScraper):
             page += 1
             time.sleep(1)
         return docs
+
+    def _add_details(self, book: Book, d: dict):
+        pubs = [p for p in d.get("publisher") or [] if not re.search(r"sine nomine|not identified|addison-wesley|^\[", p, re.I)]
+        if pubs:
+            book.publisher = lc_to_fidel(pubs[0]) or pubs[0]
+        isbns = sorted(d.get("isbn") or [], key=len, reverse=True)
+        if isbns:
+            book.isbn = isbns[0]
+        if d.get("first_publish_year"):
+            book.published_at = str(d["first_publish_year"])
+        if d.get("number_of_pages_median"):
+            book.page_count = d["number_of_pages_median"]
+        if d.get("cover_i"):
+            book.cover_image = f"https://covers.openlibrary.org/b/id/{d['cover_i']}-L.jpg"
+        book.category = [s for s in d.get("subject") or [] if not NOISE_SUBJECTS.search(s)][:3]
 
     def _to_book(self, d: dict):
         langs = d.get("language") or []
@@ -93,20 +115,24 @@ class OpenLibraryScraper(BaseScraper):
             book.author = ascii_name
         book.author_romanized = authors[0]
 
-        pubs = [p for p in d.get("publisher") or [] if not re.search(r"sine nomine|not identified|^\[", p, re.I)]
-        if pubs:
-            book.publisher = lc_to_fidel(pubs[0]) or pubs[0]
-        isbns = sorted(d.get("isbn") or [], key=len, reverse=True)
-        if isbns:
-            book.isbn = isbns[0]
-        if d.get("first_publish_year"):
-            book.published_at = str(d["first_publish_year"])
-        if pages:
-            book.page_count = pages
-        if d.get("cover_i"):
-            book.cover_image = f"https://covers.openlibrary.org/b/id/{d['cover_i']}-L.jpg"
-        book.category = [s for s in d.get("subject") or [] if not NOISE_SUBJECTS.search(s)][:3]
+        self._add_details(book, d)
         return book
+
+    def _geez_books(self) -> List[Book]:
+        with open(self.GEEZ_FILE, newline="", encoding="utf-8") as f:
+            listed = {row["key"]: row for row in csv.DictReader(f)}
+        books = []
+        for d in self._fetch_docs(limit=10_000, language="gez"):
+            row = listed.pop(d["key"].rsplit("/", 1)[-1], None)
+            if not row:
+                continue
+            book = Book(title=row["title"], author=row["author"], language=row["language"],
+                        source="OpenLibrary", url="https://openlibrary.org" + d["key"])
+            self._add_details(book, d)
+            books.append(book)
+        if listed:
+            print(f"[OpenLibrary] Not found any more: {', '.join(listed)}")
+        return books
 
     def scrape(self, limit: int = 100) -> List[Book]:
         books, seen = [], set()
@@ -119,5 +145,6 @@ class OpenLibraryScraper(BaseScraper):
             book = self._to_book(d)
             if book:
                 books.append(book)
-        print(f"[OpenLibrary] {len(books)} usable Amharic records.")
-        return books
+        geez = self._geez_books()
+        print(f"[OpenLibrary] {len(books)} usable Amharic records, {len(geez)} Ge'ez.")
+        return (geez + books)[:limit]  # Ge'ez first: some are also tagged Amharic

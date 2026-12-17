@@ -14,6 +14,7 @@ from src.models import Book
 from src.scrapers.booksiteethiopia import BookSiteEthiopiaScraper
 from src.scrapers.ethiobookreview import EthioBookReviewScraper
 from src.scrapers.gebeyaaddis import GebeyaAddisScraper
+from src.scrapers.geezfrontier import GeezFrontierScraper
 from src.scrapers.goodreads import GoodreadsScraper
 from src.scrapers.hahubooks import HahuBooksScraper
 from src.scrapers.mereb import MerebScraper
@@ -69,7 +70,7 @@ def main():
         "--sources",
         help="Comma-separated sources to run (default: all). "
         "Options: mereb, ethiobookreview, goodreads, hahubooks, gebeyaaddis, "
-        "soderestore, openlibrary, booksite, telegram",
+        "soderestore, openlibrary, booksite, geezfrontier, telegram",
     )
     parser.add_argument(
         "--append",
@@ -169,6 +170,7 @@ def main():
         ("soderestore", "SodereStore", SodereStoreScraper),
         ("openlibrary", "OpenLibrary", OpenLibraryScraper),
         ("booksite", "BookSiteEthiopia", BookSiteEthiopiaScraper),
+        ("geezfrontier", "GeezFrontier", GeezFrontierScraper),
         # Telegram runs last: it validates author names against everything collected so far.
         ("telegram", "Telegram", lambda: TelegramScraper(known_authors=known_authors())),
     ]
