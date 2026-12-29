@@ -91,6 +91,7 @@ The generated CSV (`data/ethiopian_books.csv`) follows this structure:
 3. **Install dependencies**:
    ```bash
    pip install requests beautifulsoup4 abyssinica fidel
+   pip install pillow numpy opencv-python-headless  # only for cropping covers (src/posts.py)
    ```
 
 ## Usage

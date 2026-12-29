@@ -10,6 +10,9 @@ which the "posts" source (src/scrapers/posts.py) feeds into data/ethiopian_books
     # read tmp/posts.json (and look at the images it lists), write tmp/found_books.json:
     #   [{"post": "<post url>", "title": "...", "author": "...", "language": "am",
     #     "image": "tmp/images/<file>"}, ...]        # "image" only when it shows the cover
+    python -m src.posts grid IMAGE                     # copy with a pixel grid, to read corners off
+    python -m src.posts crop IMAGE X,Y X,Y X,Y X,Y     # cut out a cover: corners TL TR BR BL
+        [--erase X,Y,W,H ...]                          # paint over fingers etc. (crop's pixels)
     python -m src.posts add tmp/found_books.json
 
 Posts already looked at are listed in SEEN_FILE, with what was taken from each.
@@ -158,10 +161,77 @@ def fetch(tiktok_urls: List[str]):
     print(f"{len(new)} posts not looked at before written to {POSTS_FILE}.")
 
 
+# ---------------------------------------------------------------- covers
+CROPS_DIR = "tmp/crops"
+GRID_DIR = "tmp/grid"
+
+
+def grid(image: str) -> str:
+    """A copy of the image with a labelled line every 50 px, for reading corner positions off."""
+    from PIL import Image, ImageDraw
+    img = Image.open(image).convert("RGB")
+    draw = ImageDraw.Draw(img)
+    for x in range(0, img.width, 50):
+        draw.line([(x, 0), (x, img.height)], fill=(255, 0, 0) if x % 100 == 0 else (255, 160, 160), width=1)
+        if x % 100 == 0:
+            draw.text((x + 2, 2), str(x), fill=(255, 255, 0))
+    for y in range(0, img.height, 50):
+        draw.line([(0, y), (img.width, y)], fill=(0, 0, 255) if y % 100 == 0 else (160, 160, 255), width=1)
+        if y % 100 == 0:
+            draw.text((2, y + 2), str(y), fill=(0, 255, 255))
+    os.makedirs(GRID_DIR, exist_ok=True)
+    out = os.path.join(GRID_DIR, os.path.splitext(os.path.basename(image))[0] + ".png")
+    img.save(out)
+    return out
+
+
+def crop(image: str, corners: List[str], erase: Optional[List[str]] = None) -> str:
+    """Cuts the quadrilateral (top-left, top-right, bottom-right, bottom-left) out of the photo
+    and straightens it into a flat rectangle, like a scan of the cover. Each erase box
+    (X,Y,W,H in the straightened cover) is filled in from the pixels around it, to remove a
+    finger or thumb holding the book; draw a grid on a first crop to find the boxes."""
+    import numpy as np
+    from PIL import Image
+    src = [tuple(float(v) for v in c.split(",")) for c in corners]
+    (tl, tr, br, bl) = src
+    dist = lambda a, b: ((a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2) ** 0.5
+    w, h = int(max(dist(tl, tr), dist(bl, br))), int(max(dist(tl, bl), dist(tr, br)))
+    dst = [(0, 0), (w, 0), (w, h), (0, h)]
+    # Coefficients mapping each output pixel back to the photo (PIL's PERSPECTIVE transform).
+    rows, rhs = [], []
+    for (x, y), (u, v) in zip(dst, src):
+        rows += [[x, y, 1, 0, 0, 0, -u * x, -u * y], [0, 0, 0, x, y, 1, -v * x, -v * y]]
+        rhs += [u, v]
+    coeffs = np.linalg.solve(np.array(rows), np.array(rhs))
+    img = Image.open(image).convert("RGB")
+    out_img = img.transform((w, h), Image.PERSPECTIVE, tuple(coeffs), Image.BICUBIC)
+    if erase:
+        import cv2
+        mask = np.zeros((h, w), np.uint8)
+        for box in erase:
+            x, y, bw, bh = (int(v) for v in box.split(","))
+            mask[max(y, 0):y + bh, max(x, 0):x + bw] = 255
+        filled = cv2.inpaint(np.array(out_img)[:, :, ::-1], mask, 7, cv2.INPAINT_TELEA)
+        out_img = Image.fromarray(filled[:, :, ::-1])
+    os.makedirs(CROPS_DIR, exist_ok=True)
+    out = os.path.join(CROPS_DIR, os.path.splitext(os.path.basename(image))[0] + "-crop.jpg")
+    out_img.save(out, quality=92)
+    print(f"{out} ({w}x{h})")
+    return out
+
+
+def _from_post(image: str, post: dict) -> bool:
+    """True for one of the post's images, or a crop made from one of them."""
+    stems = [os.path.splitext(os.path.basename(i))[0] for i in post.get("images", [])]
+    name = os.path.splitext(os.path.basename(image))[0]
+    return image in post.get("images", []) or (
+        os.path.dirname(image) == CROPS_DIR and name.endswith("-crop") and name[:-5] in stems)
+
+
 # ---------------------------------------------------------------- adding
 def save_cover(image: str, post: dict) -> Optional[str]:
-    """Copies one of the post's downloaded images into COVERS_DIR; its raw.githubusercontent link."""
-    if image not in post.get("images", []):
+    """Copies one of the post's images (or a crop of one) into COVERS_DIR; its raw.githubusercontent link."""
+    if not _from_post(image, post) or not os.path.exists(image):
         return None
     with open(image, "rb") as f:
         digest = hashlib.sha1(f.read()).hexdigest()[:16]
@@ -228,8 +298,20 @@ def main():
     sub = parser.add_subparsers(dest="command", required=True)
     sub.add_parser("fetch", help="fetch new posts").add_argument("tiktok_urls", nargs="*")
     sub.add_parser("add", help="add the books found in the posts").add_argument("found_file")
+    sub.add_parser("grid", help="draw a pixel grid on an image").add_argument("image")
+    c = sub.add_parser("crop", help="cut a cover out of a photo")
+    c.add_argument("image")
+    c.add_argument("corners", nargs=4, help="X,Y of the top-left, top-right, bottom-right, bottom-left corners")
+    c.add_argument("--erase", nargs="+", metavar="X,Y,W,H", help="boxes in the crop to paint over")
     args = parser.parse_args()
-    fetch(args.tiktok_urls) if args.command == "fetch" else add(args.found_file)
+    if args.command == "fetch":
+        fetch(args.tiktok_urls)
+    elif args.command == "add":
+        add(args.found_file)
+    elif args.command == "grid":
+        print(grid(args.image))
+    else:
+        crop(args.image, args.corners, args.erase)
 
 
 if __name__ == "__main__":

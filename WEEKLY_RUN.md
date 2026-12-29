@@ -56,6 +56,20 @@ Write `tmp/found_books.json`, a JSON list with one entry per book:
   Leave `image` out when the photo is mostly people, an event poster, a shelf, or a
   different book.
 
+- Then cut the cover out, so it looks like a scan rather than a photo. Draw a grid on the
+  photo, read the four corners of the front cover off it, and crop:
+
+  ```bash
+  .venv/bin/python -m src.posts grid tmp/images/<file>      # writes tmp/grid/<file>.png
+  .venv/bin/python -m src.posts crop tmp/images/<file> TLX,TLY TRX,TRY BRX,BRY BLX,BLY
+  ```
+
+  Open the crop (`tmp/crops/<file>-crop.jpg`). If background shows at an edge, move that
+  corner in and crop again. If a finger or thumb covers part of it, grid the crop, and
+  crop again with `--erase X,Y,W,H` (a box in the crop's pixels) to paint it out. When
+  the crop looks like a clean, straight cover, give it as `image`; if you can't get it
+  clean, give no `image`.
+
 ## 5. Add them
 
 ```bash
