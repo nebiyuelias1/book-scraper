@@ -39,8 +39,28 @@ Write `tmp/found_books.json`, a JSON list with one entry per book:
 
 ```json
 [{"post": "https://t.me/Jafbok/11481", "title": "አቅል ግዛ", "author": "ተስፋዬ መኩሪያ", "language": "am",
-  "image": "tmp/images/t-me-Jafbok-11481-1.jpg"}]
+  "image": "tmp/crops/t-me-Jafbok-11481-1-crop.jpg",
+  "description": "በጉራጌ ምድር፣ በጉመር ወረዳ አበሱጃ ቀበሌ የሚጀምር ልቦለድ። …",
+  "category": ["Fiction"]}]
 ```
+
+Besides title, author and language, give whatever else the post tells you about the book;
+these go into litloop's book page:
+
+- `description`: 1–3 sentences about the book, in the post's language, taken from the post
+  (its own sentences, shortened). Leave out the price, store addresses, phone numbers,
+  signing-event times and "available at all branches". For a translation, end with the
+  translator, as the post names them (`ትርጉም፦ …`). No description if the post says
+  nothing about the book beyond its name.
+- `title_en`: the English title, only when the post writes one (`"Good to Great"`).
+- `page_count`, `isbn`, `publisher`: only when the post gives them (`የገጽ ብዛት፦ 541`).
+- `published_at`: a Gregorian year (`"2026"`) only when the post gives one. Posts usually
+  give Ethiopian-calendar dates (`ታህሳስ 22 ቀን 2019 ዓ.ም.`); don't use those.
+- `category`: 1–3 English genres, from what the post says, using names already in
+  `data/ethiopian_books.csv` (`Fiction`, `History`, `Biographies and Memoirs`, `Self Help`,
+  `Philosophy`, `Politics`, `Business`, `Children's Books`, `Poetry`, `Religion` …).
+
+Title, ISBN, page count, publisher and year are dropped unless they're written in the post.
 
 - Copy the title and the author exactly as the post writes them, without quote marks or
   emoji. An author given as an @mention counts (`@Fanta-Emu`).

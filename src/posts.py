@@ -10,6 +10,8 @@ which the "posts" source (src/scrapers/posts.py) feeds into data/ethiopian_books
     # read tmp/posts.json (and look at the images it lists), write tmp/found_books.json:
     #   [{"post": "<post url>", "title": "...", "author": "...", "language": "am",
     #     "image": "tmp/images/<file>"}, ...]        # "image" only when it shows the cover
+    #   optional, when the post gives them: "title_en", "description", "publisher",
+    #   "published_at" (YYYY or YYYY-MM-DD), "page_count", "isbn", "category" (["Fiction", ...])
     python -m src.posts grid IMAGE                     # copy with a pixel grid, to read corners off
     python -m src.posts crop IMAGE X,Y X,Y X,Y X,Y     # cut out a cover: corners TL TR BR BL
         [--erase X,Y,W,H ...]                          # paint over fingers etc. (crop's pixels)
@@ -19,7 +21,7 @@ Posts already looked at are listed in SEEN_FILE, with what was taken from each.
 
 Covers are copied into COVERS_DIR and linked from raw.githubusercontent.com: Telegram and
 TikTok image links stop working after a while, and litloop loads covers from the link.
-Giving a book that is already in BOOKS_FILE again, with an image, sets its cover.
+Giving a book that is already in BOOKS_FILE again fills in what it is missing (cover, description …).
 """
 import hashlib
 import shutil
@@ -38,7 +40,11 @@ import requests
 from .scrapers.telegram import _MSG, CHANNELS, TelegramScraper
 
 BOOKS_FILE = "data/post_books.csv"
-BOOKS_FIELDS = ["title", "author", "language", "source", "url", "cover_image", "found_on"]
+BOOKS_FIELDS = ["title", "author", "language", "title_en", "description", "publisher", "published_at",
+                "page_count", "isbn", "category", "source", "url", "cover_image", "found_on"]
+# Optional details a post may give, as litloop's books table has them. Each is kept only when
+# the post shows it (EXTRA_CHECKS); the description is the reader's summary of the post.
+DESCRIPTION_MAX = 700
 SEEN_FILE = "data/posts_seen.csv"
 SEEN_FIELDS = ["url", "checked_on", "books"]
 POSTS_FILE = "tmp/posts.json"
@@ -258,6 +264,36 @@ def check(found: dict, post: dict) -> Optional[dict]:
             "url": post["url"], "found_on": date.today().isoformat()}
 
 
+def extras(found: dict, post: dict) -> dict:
+    """The optional details of a found book that the post backs up; the rest are dropped."""
+    text, digits = _letters(post["text"]), re.sub(r"\D", "", post["text"])
+    out = {}
+    for field in ("title_en", "publisher"):
+        value = re.sub(r"\s+", " ", str(found.get(field) or "")).strip(" \"'«»“”")
+        if value and _letters(value) in text:
+            out[field] = value
+    isbn = re.sub(r"[^\dX]", "", str(found.get("isbn") or "").upper())
+    if len(isbn) in (10, 13) and isbn.rstrip("X") in digits:
+        out["isbn"] = isbn
+    pages = str(found.get("page_count") or "").strip()
+    if pages.isdigit() and 20 <= int(pages) <= 3000 and re.search(rf"(?<!\d){pages}(?!\d)", post["text"]):
+        out["page_count"] = pages
+    published = str(found.get("published_at") or "").strip()
+    if re.fullmatch(r"(1[89]|20)\d\d(-\d\d-\d\d)?", published) and published[:4] in post["text"]:
+        out["published_at"] = published
+    description = re.sub(r"\s+", " ", str(found.get("description") or "")).strip()
+    if description:
+        out["description"] = description[:DESCRIPTION_MAX].rsplit(" ", 1)[0] + "…" \
+            if len(description) > DESCRIPTION_MAX else description
+    category = found.get("category") or []
+    if isinstance(category, str):
+        category = [category]
+    category = [c.strip() for c in category if isinstance(c, str) and c.strip() and "|" not in c]
+    if category:
+        out["category"] = "|".join(category[:4])
+    return out
+
+
 def add(found_file: str):
     with open(POSTS_FILE, encoding="utf-8") as f:
         posts: Dict[str, dict] = {p["url"]: p for p in json.load(f)}
@@ -274,6 +310,7 @@ def add(found_file: str):
             print(f"Dropped {item}: title or author not in the post")
             continue
         taken[post["url"]].append(f"{row['title']} / {row['author']}")
+        row.update(extras(item, post))
         if item.get("image"):
             row["cover_image"] = save_cover(item["image"], post) or ""
             if not row["cover_image"]:
@@ -283,9 +320,12 @@ def add(found_file: str):
             have[key] = row
             books.append(row)
             print(f"Added {row['title']} / {row['author']}")
-        elif row.get("cover_image") and not have[key].get("cover_image"):
-            have[key]["cover_image"] = row["cover_image"]
-            print(f"Cover set for {row['title']} / {row['author']}")
+        else:  # a book already added: fill in what it was missing (a cover, a description …)
+            filled = [f for f in BOOKS_FIELDS if row.get(f) and not have[key].get(f)]
+            for f in filled:
+                have[key][f] = row[f]
+            if filled:
+                print(f"Set {', '.join(filled)} for {row['title']} / {row['author']}")
 
     _write_csv(BOOKS_FILE, BOOKS_FIELDS, books)
     seen = _read_csv(SEEN_FILE) + [{"url": url, "checked_on": date.today().isoformat(), "books": " | ".join(t)}

@@ -1,22 +1,22 @@
-title,author,language,source,url,cover_image,found_on
-በጊዜ መካከል,እስከዳር ግርማይ,am,Telegram,https://t.me/Jafbok/11503,,2026-12-29
-አሞር ፋቲ፡ ዕጣ ፈንታን የመውደድ ጥበብ,ማርክ ጋርዞን,am,Telegram,https://t.me/Jafbok/11504,https://raw.githubusercontent.com/nebiyuelias1/book-scraper/main/data/covers/e2bfe1f4c0b01c85.jpg,2026-12-29
-የወዲያነሽ,ኃይለመለኮት መዋዕል,am,Telegram,https://t.me/Jafbok/11506,,2026-12-29
-THE BOOK OF HORRO: OROMO COSMOLOGY,Haile Regassa Adi,en,Telegram,https://t.me/Jafbok/11511,https://raw.githubusercontent.com/nebiyuelias1/book-scraper/main/data/covers/70aa921ec360f52f.jpg,2026-12-29
-Aksum: A Glimpse into an African Civilization,Hailu Habtu,en,Telegram,https://t.me/Jafbok/11513,https://raw.githubusercontent.com/nebiyuelias1/book-scraper/main/data/covers/da5762eb5b47d018.jpg,2026-12-29
-Tigrinya Literature: Beginnings to 1975,Hailu Habtu,en,Telegram,https://t.me/Jafbok/11513,https://raw.githubusercontent.com/nebiyuelias1/book-scraper/main/data/covers/587a4643be8d07c4.jpg,2026-12-29
-መጠበቅ,ፋንታ (እሙ) ገብረማርያም,am,Telegram,https://t.me/Jafbok/11459,,2026-12-29
-መጠበቅ,Fanta Emu,am,TikTok,https://www.tiktok.com/@aman_ytz/video/7697965454576389396,,2026-12-29
-የታላቅነት ጉዞ,ጂም ኮሊንስ,am,Telegram,https://t.me/Jafbok/11462,https://raw.githubusercontent.com/nebiyuelias1/book-scraper/main/data/covers/6a8289f29633248f.jpg,2026-12-29
-የራስ ያለህ,ትዕግስት ' ምግባር ' ተስፋዬ ገላግሌ,am,Telegram,https://t.me/Jafbok/11455,,2026-12-29
-መዝገበ አእምሮ ቅጽ 2,ዕዝራ እጅጉ ሙላት,am,Telegram,https://t.me/Jafbok/11468,,2026-12-29
-የእኩለ ሌሊት ጀምበር,ሱመያ ዑስማን,am,Telegram,https://t.me/Jafbok/11474,,2026-12-29
-አቅል ግዛ,ተስፋዬ መኩሪያ,am,Telegram,https://t.me/Jafbok/11481,https://raw.githubusercontent.com/nebiyuelias1/book-scraper/main/data/covers/7304df41bb37dc15.jpg,2026-12-29
-የሻምላው ትውልድ,ፋሲካ ሲደልል,am,Telegram,https://t.me/Jafbok/11483,,2026-12-29
-እፍርታም እና ሌሎችም አጫጭር ታሪኮች,ትዕግስት ማሞ,am,Telegram,https://t.me/Jafbok/11449,,2026-12-29
-የምድረበዳ ውሃ,ኤደን ኃይሉ,am,Telegram,https://t.me/Jafbok/11450,https://raw.githubusercontent.com/nebiyuelias1/book-scraper/main/data/covers/22b7c0579dd0390d.jpg,2026-12-29
-ሚዲያና የኢትዮጵያ ቤተ ክርስቲያን,ዘሪሁን ግርማ,am,Telegram,https://t.me/Jafbok/11451,,2026-12-29
-ተመስገን,ተመስገን ጥሩነህ,am,Telegram,https://t.me/Jafbok/11452,https://raw.githubusercontent.com/nebiyuelias1/book-scraper/main/data/covers/8bbdc3f4f7e35f8b.jpg,2026-12-29
-ትንሹ ኃይሌ - የምንጊዜም የሩጫ ጀግናው ዱካዎች,ክሌር ቤከር,am,Telegram,https://t.me/Jafbok/11453,https://raw.githubusercontent.com/nebiyuelias1/book-scraper/main/data/covers/5c76e14b6f56da58.jpg,2026-12-29
-የብላታ መርስዔ ኀዘን ሥራዎች ስብስብ (ቅጽ 1),አምኃ መርስዔ ኀዘን,am,Telegram,https://t.me/Jafbok/11480,https://raw.githubusercontent.com/nebiyuelias1/book-scraper/main/data/covers/e7feb4073b85ebc0.jpg,2026-12-29
-ራስን ማወቅ,ሮቢን ሻርማ,am,Telegram,https://t.me/Jafbok/11464,,2026-12-29
+title,author,language,title_en,description,publisher,published_at,page_count,isbn,category,source,url,cover_image,found_on
+በጊዜ መካከል,እስከዳር ግርማይ,am,,«ኢትዮጵያዊ አገሩ የት ነው?»፣ «ናፍቆት» እና ወደ እንግሊዝኛ በተተረጎመው «የፈረንጅ ሚስት» የምትታወቀው ደራሲና የፊልም ባለሙያ እስከዳር ግርማይ አራተኛ መጽሐፍ።,,,,,,Telegram,https://t.me/Jafbok/11503,,2026-12-29
+አሞር ፋቲ፡ ዕጣ ፈንታን የመውደድ ጥበብ,ማርክ ጋርዞን,am,AMOR FATI: The Art of Loving Your Fate,የስቶይክ (Stoic) ፍልስፍናን መሠረት ያደረገ መጽሐፍ። ሕይወት ሁልጊዜ በፈለግነው መንገድ አትሄድም፤ ይህ መጽሐፍ ያልጠበቅናቸውን ፈተናዎችና ለውጦች በጥበብ እንድንቀበል፣ ከችግሮቻችንም ትምህርት እንድናገኝ ይጋብዘናል። የአማርኛ ትርጉም፦ ዮሐንስ አሰፋ።,,,,,Philosophy|Self Help,Telegram,https://t.me/Jafbok/11504,https://raw.githubusercontent.com/nebiyuelias1/book-scraper/main/data/covers/e2bfe1f4c0b01c85.jpg,2026-12-29
+የወዲያነሽ,ኃይለመለኮት መዋዕል,am,,የአንጋፋው ደራሲ ኃይለመለኮት መዋዕል የመጀመሪያ ረጅም ልቦለድ። መቼቱን በአዲስ አበባ፣ በተለይም በቀበና ያደረገው «የወዲያነሽ»፤ የመደብ ልዩነትን፣ የትዕቢትን አደገኛነት እና የንጹሕ ፍቅርን ጥልቅ ትርጉም በሚያሳይ ልብ አንጠልጣይ ታሪክ የታጀበ ልዩ የሥነ ጽሑፍ ሥራ ነው።,,,,,Fiction,Telegram,https://t.me/Jafbok/11506,,2026-12-29
+THE BOOK OF HORRO: OROMO COSMOLOGY,Haile Regassa Adi,en,,"Explores the philosophical, spiritual, and cultural heritage of the Oromo people. The book examines the Oromo worldview as an interconnected philosophical system: the origins of the universe, the nature of existence, cosmic order, spirituality, ethics, human destiny, and life after death, through concepts such as Walaabuu, Waaqaa, Ayyaana, Safuu, and Gadaa.",,,,,Philosophy|History,Telegram,https://t.me/Jafbok/11511,https://raw.githubusercontent.com/nebiyuelias1/book-scraper/main/data/covers/70aa921ec360f52f.jpg,2026-12-29
+Aksum: A Glimpse into an African Civilization,Hailu Habtu,en,,የጥንታዊውንና ገናናውን የአክሱም ሥልጣኔ ታሪክ፣ ኪነ-ሕንጻ፣ የንግድ ትስስር፣ የሳንቲም ቅርሶችና ባህላዊ እሴቶች በጥልቀት የሚዳስስ መጽሐፍ። አክሱም በዓለም ታሪክ ውስጥ የነበራትን ስፍራ በአዲስ ዕይታ ያቀርባል።,,,,,History,Telegram,https://t.me/Jafbok/11513,https://raw.githubusercontent.com/nebiyuelias1/book-scraper/main/data/covers/da5762eb5b47d018.jpg,2026-12-29
+Tigrinya Literature: Beginnings to 1975,Hailu Habtu,en,,የትግርኛ ጽሑፋዊ ቋንቋና ሥነ-ጽሑፍ ከ19ኛው ክፍለ ዘመን አጋማሽ ጀምሮ እስከ 1975 (እ.ኤ.አ.) ድረስ ያለፈበትን የዕድገት ጉዞ፣ ቀደምት ጋዜጦችን፣ ታሪካዊ ልቦለዶችንና ሥነ-ጽሑፋዊ ጭብጦችን የዳሰሰ ጥናት።,,,,,Literature|History,Telegram,https://t.me/Jafbok/11513,https://raw.githubusercontent.com/nebiyuelias1/book-scraper/main/data/covers/587a4643be8d07c4.jpg,2026-12-29
+መጠበቅ,ፋንታ (እሙ) ገብረማርያም,am,,የአንዲትን ኢትዮጵያዊት ሴት የሕይወት ውጣ ውረድ፣ የደስታና የኀዘን ቅጽበቶች፣ እንዲሁም በትዕግሥትና በተስፋ መካከል ያለውን ስሜታዊ ጉዞ በልብ በሚነካ አተራረክ የሚያስቃኝ መጽሐፍ።,,,,,Fiction,Telegram,https://t.me/Jafbok/11459,,2026-12-29
+መጠበቅ,Fanta Emu,am,,,,,,,,TikTok,https://www.tiktok.com/@aman_ytz/video/7697965454576389396,,2026-12-29
+የታላቅነት ጉዞ,ጂም ኮሊንስ,am,Good to Great,"የጂም ኮሊንስ «Good to Great» የአማርኛ ትርጉም። መካከለኛ ደረጃ ላይ የሚገኙ ድርጅቶች እንዴት ወደ ታላቅነት እንደሚሸጋገሩ፣ ስለ ""ደረጃ 5 አመራር""፣ ትክክለኛ ሰዎችን ስለመምረጥና ውጤታማ የሥራ ባህል ስለመገንባት ያስተምራል። ትርጉም፦ ኪሩቤል ሰለሞን።",,,,,Business,Telegram,https://t.me/Jafbok/11462,https://raw.githubusercontent.com/nebiyuelias1/book-scraper/main/data/covers/6a8289f29633248f.jpg,2026-12-29
+የራስ ያለህ,ትዕግስት ' ምግባር ' ተስፋዬ ገላግሌ,am,,ብዙዎቻችን በውስጣችን የምንደብቃቸውን፣ ለመናገር የምንፈራቸውንና የሕይወት፣ የትዳር እንዲሁም የግል ገጠመኞችን እውነታ ፊት ለፊት የሚጋፈጥ መጽሐፍ፤ የደራሲዋን የግል ጉዞና ተሞክሮ ያቀርባል።,,,,,Biographies and Memoirs,Telegram,https://t.me/Jafbok/11455,,2026-12-29
+መዝገበ አእምሮ ቅጽ 2,ዕዝራ እጅጉ ሙላት,am,,በኢትዮጵያ የሚዲያ፣ የሥነ-ጽሑፍ፣ የቴአትር እና የፊልም ዘርፎች ጉልህ አሻራቸውን ያሳረፉ የ208 አንጋፋና ወጣት ባለሙያዎችን የሕይወት ታሪክና ፍኖተ-ሙያ ሰንዶ የያዘ የሕይወት ታሪክ መዝገብ (ኢንሳይክሎፒዲያ)።,,,,,Biography|Reference,Telegram,https://t.me/Jafbok/11468,,2026-12-29
+የእኩለ ሌሊት ጀምበር,ሱመያ ዑስማን,am,,,,,,,,Telegram,https://t.me/Jafbok/11474,,2026-12-29
+አቅል ግዛ,ተስፋዬ መኩሪያ,am,,በጉራጌ ምድር፣ በጉመር ወረዳ አበሱጃ ቀበሌ የሚጀምር ልቦለድ። ታሪኩ በሁለቱ የጉራጌ ልጆች ሶያም ይብጌታና መንግሥቴ የልጅነት ሕይወት ይጀምራል፤ የፍቅርን፣ የሴትነትን፣ የክህደትን፣ የጥልን፣ የእርቅንና የባሕልን ገጽታዎች በቦታና በጊዜ እየቀያየረ ያስቃኛል።,,,,,Fiction,Telegram,https://t.me/Jafbok/11481,https://raw.githubusercontent.com/nebiyuelias1/book-scraper/main/data/covers/7304df41bb37dc15.jpg,2026-12-29
+የሻምላው ትውልድ,ፋሲካ ሲደልል,am,,የኢትዮጵያን የ1960ዎቹ አብዮት እና የደርግን የሥልጣን ዘመን ከውስጥ ሆነው ካዩትና ከመሩት ከፍተኛ የመንግሥት ባለሥልጣናት መካከል አንዱ የነበሩት አቶ ፋሲካ ሲደልል፣ በወቅቱ የነበረውን የፖለቲካ፣ የኢኮኖሚ እና የታሪክ ጉዞ የፈተሹበት የምስክርነት ድርሳን።,,,618,,History|Politics,Telegram,https://t.me/Jafbok/11483,,2026-12-29
+እፍርታም እና ሌሎችም አጫጭር ታሪኮች,ትዕግስት ማሞ,am,,የገጣሚዋ ትዕግስት ማሞ የመጀመሪያ የአጫጭር ልቦለዶች መድብል። የዕለት ተዕለት ኑሯችንን፣ ስሜታችንን እና ማኅበራዊ እውነታዎቻችንን በጥበብ ቃኝቶ የሚያቀርብ ስብስብ።,,,,,Fiction|Stories,Telegram,https://t.me/Jafbok/11449,,2026-12-29
+የምድረበዳ ውሃ,ኤደን ኃይሉ,am,,በኢትዮጵያ ቴሌቪዥን 120 ፕሮግራም የምትታወቀው ኤደን ኃይሉ በሕይወቷ ውጣ ውረድ ላይ የሚያተኩር መጽሐፍ።,,,,,Biographies and Memoirs,Telegram,https://t.me/Jafbok/11450,https://raw.githubusercontent.com/nebiyuelias1/book-scraper/main/data/covers/22b7c0579dd0390d.jpg,2026-12-29
+ሚዲያና የኢትዮጵያ ቤተ ክርስቲያን,ዘሪሁን ግርማ,am,,,,,,,,Telegram,https://t.me/Jafbok/11451,,2026-12-29
+ተመስገን,ተመስገን ጥሩነህ,am,,ከገጠር የልጅነት ሕይወት እስከ ከፍተኛ የሀገር አመራርነት የተጓዘ የሕይወት ምስክርነት እና የቅርብ ጊዜ የኢትዮጵያ የፖለቲካ ታሪክ ትውስታ። በ11 ምዕራፎች፣ ከ1983 ዘመን ወዲህ የታዩ የፖለቲካ ሽግግሮችን፣ በአማራ ክልል የተከሰቱ ሂደቶችንና የአመራር ፈተናዎችን ይዳስሳል።,,,574,,Biographies and Memoirs|Politics,Telegram,https://t.me/Jafbok/11452,https://raw.githubusercontent.com/nebiyuelias1/book-scraper/main/data/covers/8bbdc3f4f7e35f8b.jpg,2026-12-29
+ትንሹ ኃይሌ - የምንጊዜም የሩጫ ጀግናው ዱካዎች,ክሌር ቤከር,am,Tinishu Haile: The Making of a Running Legend,የአትሌት ኃይሌ ገብረሥላሴን የልጅነት ታሪክ ለልጆች የሚያስተዋውቅ መጽሐፍ፤ ከራሱ ከኃይሌ ጋር በተደረጉ ቃለ መጠይቆች ላይ ተመሥርቶ የተዘጋጀ። በአማርኛና በእንግሊዝኛ የቀረበ፣ ዕድሜያቸው ከ7 እስከ 8 ዓመት ለሆኑ ልጆች።,,,,,Children's Books|Biography,Telegram,https://t.me/Jafbok/11453,https://raw.githubusercontent.com/nebiyuelias1/book-scraper/main/data/covers/5c76e14b6f56da58.jpg,2026-12-29
+የብላታ መርስዔ ኀዘን ሥራዎች ስብስብ (ቅጽ 1),አምኃ መርስዔ ኀዘን,am,,የብላታ መርስዔ ኀዘን ወልደ ቂርቆስ የጽሑፍ ትሩፋቶች ስብስብ፤ በልጃቸው በአቶ አምኃ መርስዔ ኀዘን የተዘጋጀ። ለሕትመት ያልበቁና በተለያዩ ሰነዶች የተቀመጡ ሥራዎቻቸውን ያቀርባል።,,,541,,History|Biography,Telegram,https://t.me/Jafbok/11480,https://raw.githubusercontent.com/nebiyuelias1/book-scraper/main/data/covers/e7feb4073b85ebc0.jpg,2026-12-29
+ራስን ማወቅ,ሮቢን ሻርማ,am,The Monk Who Sold His Ferrari,በሙያና በገንዘብ ታላቅ ስኬት ያገኘው ጁሊያን ማንትል ጤናውንና ውስጣዊ ሰላሙን አጥቶ እውነተኛ የሕይወት ጥበብን ፍለጋ የሚያደርገውን ጉዞ ይተርካል፤ ሰባት መሠረታዊ የሕይወት መርሆችን ያቀርባል። ትርጉም፦ ብርሃኑ በላቸው።,,,,,Self Help,Telegram,https://t.me/Jafbok/11464,,2026-12-29

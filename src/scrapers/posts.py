@@ -19,5 +19,14 @@ class PostBooksScraper(BaseScraper):
         if not os.path.exists(self.DATA_FILE):
             return []
         with open(self.DATA_FILE, newline="", encoding="utf-8") as f:
-            return [Book(title=r["title"], author=r["author"], language=r["language"] or "am",
-                         source=r["source"], url=r["url"], cover_image=r.get("cover_image") or None) for r in csv.DictReader(f)][:limit]
+            return [self._book(r) for r in csv.DictReader(f)][:limit]
+
+    @staticmethod
+    def _book(r: dict) -> Book:
+        get = lambda k: (r.get(k) or "").strip() or None
+        pages = get("page_count")
+        return Book(title=r["title"], author=r["author"], language=get("language") or "am",
+                    title_en=get("title_en"), description=get("description"), publisher=get("publisher"),
+                    published_at=get("published_at"), page_count=int(pages) if pages else None,
+                    isbn=get("isbn"), category=[c for c in (get("category") or "").split("|") if c],
+                    source=r["source"], url=r["url"], cover_image=get("cover_image"))
