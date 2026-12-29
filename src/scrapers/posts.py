@@ -20,4 +20,4 @@ class PostBooksScraper(BaseScraper):
             return []
         with open(self.DATA_FILE, newline="", encoding="utf-8") as f:
             return [Book(title=r["title"], author=r["author"], language=r["language"] or "am",
-                         source=r["source"], url=r["url"]) for r in csv.DictReader(f)][:limit]
+                         source=r["source"], url=r["url"], cover_image=r.get("cover_image") or None) for r in csv.DictReader(f)][:limit]
