@@ -1,0 +1,75 @@
+# Weekly new-books run
+
+Instructions for the unattended agent that Paseo starts every Monday. It finds books
+announced in the past week, adds them, and opens a pull request for a person to review.
+Never merge, never push to `main`, never message anyone.
+
+## 1. Start from `main`
+
+```bash
+git fetch origin
+git status --porcelain   # must print nothing; if it does, stop and report it
+git checkout -B automation/new-books-$(date +%F) origin/main
+```
+
+Use `.venv/bin/python` for every Python command.
+
+## 2. Find recent BookTok videos
+
+Search the web for TikTok videos from the past two weeks that announce or review
+Amharic, Ge'ez or Ethiopian books. Use `allowed_domains: ["tiktok.com"]` and several
+queries, for example: `amharic books new book`, `አዲስ መጽሐፍ`, `#amharicbooks`,
+`#መጽሐፍት`, `ethiopian booktok`. Keep only video URLs
+(`https://www.tiktok.com/@user/video/123…`); skip tag, discover and profile pages.
+
+## 3. Fetch the posts
+
+```bash
+.venv/bin/python -m src.posts fetch <video URL> <video URL> …
+```
+
+This writes `tmp/posts.json`: new posts from the bookstore Telegram channels (Jafer
+Books, Fanos, Walia, Bakos, Addis Books, Arganon, Ethio Book Review) plus the video
+captions. Posts already looked at in earlier weeks are left out.
+
+## 4. Read every post and write down the books
+
+Write `tmp/found_books.json`, a JSON list with one entry per book:
+
+```json
+[{"post": "https://t.me/Jafbok/11503", "title": "በጊዜ መካከል", "author": "እስከዳር ግርማይ", "language": "am"}]
+```
+
+- Copy the title and the author exactly as the post writes them, without quote marks or
+  emoji. An author given as an @mention counts (`@Fanta-Emu`).
+- Take a book only when the post itself gives both its title and its author. Do not fill
+  either in from memory, from the account name, or from another post.
+- For a translation, the author is the original author ("ጂም ኮሊንስ"), as the post writes it.
+- Take Amharic and Ge'ez books (`"am"`, `"gez"`) and English books by Ethiopian authors
+  (`"en"`). Skip foreign books sold in English, stationery, exam guides, events with no
+  book named, and reposts of quotes.
+
+## 5. Add them
+
+```bash
+.venv/bin/python -m src.posts add tmp/found_books.json
+.venv/bin/python main.py --sources posts --append --no-enrich
+```
+
+`add` drops any book whose title or author isn't in its post, and prints what it drops.
+`main.py` skips books already in `data/ethiopian_books.csv`.
+
+## 6. Open the pull request
+
+If `git diff --stat data/ethiopian_books.csv` shows no change, stop: report "no new
+books" and leave the branch unpushed. Otherwise:
+
+```bash
+git add data/ethiopian_books.csv data/post_books.csv data/posts_seen.csv
+git commit -m "data: add books from this week's posts"
+git push -u origin HEAD
+gh pr create --base main --title "New books from posts ($(date +%F))" --body "…"
+```
+
+In the body, list each new book as `title / author`, with its post link, and the books
+`add` dropped. End with the PR link as your final message.

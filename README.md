@@ -14,6 +14,7 @@ Collect data on Ethiopian books from multiple online sources and unify them into
   - [Open Library](https://openlibrary.org/search?q=language%3Aamh) (Amharic works, mostly Library of Congress records, plus the Ge'ez books picked by hand in `data/geez_openlibrary_books.csv`)
   - [BookSite Ethiopia](https://www.booksiteethiopia.com/product-category/amharic-books/) (Amharic Books category)
   - [Ge'ez Frontier Foundation eBook archive](https://github.com/geezorg/ebooks) (titles read from the books' title pages, in `data/geez_frontier_books.csv`)
+  - New-book posts in bookstore Telegram channels (e.g. Jafer Books) and TikTok BookTok captions, read weekly by a Paseo agent (`WEEKLY_RUN.md`, `src/posts.py`); kept in `data/post_books.csv`, with every post looked at listed in `data/posts_seen.csv`
   - Public Telegram channels of Ethiopian bookstores and book-review/sharing channels (see `CHANNELS` in `src/scrapers/telegram.py`)
 - **Data Enrichment**: Integrates with **Google Books API** to fill missing details like ISBN, page counts, publisher, and publication dates.
 - **Romanization**: Automatically generates Latin-character phonetic versions (transliteration) of Amharic titles and authors using the `abyssinica` library.
@@ -45,6 +46,7 @@ Collect data on Ethiopian books from multiple online sources and unify them into
 │       ├── openlibrary.py  # Open Library implementation
 │       ├── booksiteethiopia.py # BookSite Ethiopia implementation
 │       ├── geezfrontier.py # Ge'ez Frontier archive list
+│       ├── posts.py        # Books read off new-book posts (data/post_books.csv)
 │       └── telegram.py     # Telegram channels implementation
 ├── main.py                 # Orchestration script
 └── .venv/                  # Python virtual environment

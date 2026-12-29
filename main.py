@@ -2,6 +2,7 @@ import argparse
 import csv
 import os
 import re
+import sys
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from typing import Callable, List
 
@@ -21,6 +22,7 @@ from src.scrapers.mereb import MerebScraper
 from src.scrapers.openlibrary import OpenLibraryScraper
 from src.scrapers.soderestore import SodereStoreScraper
 from src.scrapers.telegram import TelegramScraper
+from src.scrapers.posts import PostBooksScraper
 
 OUTPUT_FILENAME = "data/ethiopian_books.csv"
 # Duplicates confirmed by hand that DuplicateIndex can't tell are the same book
@@ -70,7 +72,7 @@ def main():
         "--sources",
         help="Comma-separated sources to run (default: all). "
         "Options: mereb, ethiobookreview, goodreads, hahubooks, gebeyaaddis, "
-        "soderestore, openlibrary, booksite, geezfrontier, telegram",
+        "soderestore, openlibrary, booksite, geezfrontier, posts, telegram",
     )
     parser.add_argument(
         "--append",
@@ -171,6 +173,8 @@ def main():
         ("openlibrary", "OpenLibrary", OpenLibraryScraper),
         ("booksite", "BookSiteEthiopia", BookSiteEthiopiaScraper),
         ("geezfrontier", "GeezFrontier", GeezFrontierScraper),
+        # Books read off new-book posts with `python -m src.posts` (see its docstring).
+        ("posts", "Posts", PostBooksScraper),
         # Telegram runs last: it validates author names against everything collected so far.
         ("telegram", "Telegram", lambda: TelegramScraper(known_authors=known_authors())),
     ]
@@ -180,6 +184,7 @@ def main():
         if unknown:
             parser.error(f"Unknown source(s): {', '.join(sorted(unknown))}")
 
+    failed = []
     for step, (key, name, make_scraper) in enumerate(sources, 1):
         if selected and key not in selected:
             continue
@@ -190,6 +195,7 @@ def main():
             print(f"Finished {name}. Collected {len(books)} books. Added {added} unique.")
         except Exception as e:
             print(f"{name} Scraper failed: {e}")
+            failed.append(name)
 
     # Enrich Data with Google Books API
     if all_books and not args.no_enrich:
@@ -237,6 +243,8 @@ def main():
         )
     else:
         print("\nNo books collected from any source.")
+    if failed:
+        sys.exit(f"Failed: {', '.join(failed)}")  # non-zero exit, so a scheduled run shows the failure
 
 
 if __name__ == "__main__":
