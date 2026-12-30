@@ -7,6 +7,7 @@ only books whose title and author are written in the post, and adds them to BOOK
 which the "posts" source (src/scrapers/posts.py) feeds into data/ethiopian_books.csv.
 
     python -m src.posts fetch [TIKTOK_VIDEO_URL ...]   # writes tmp/posts.json
+    python -m src.posts fetch --since 2026-01-01       # older posts too, back to that day
     # read tmp/posts.json (and look at the images it lists), write tmp/found_books.json:
     #   [{"post": "<post url>", "title": "...", "author": "...", "language": "am",
     #     "image": "tmp/images/<file>"}, ...]        # "image" only when it shows the cover
@@ -85,6 +86,9 @@ def _letters(s: str) -> str:
 _TG_IMAGE = re.compile(r"tgme_widget_message_(?:photo_wrap|video_thumb)[^>]*?background-image:url\('(https://[^']+)'\)")
 
 
+_TG_DATE = re.compile(r'<time datetime="(\d{4}-\d\d-\d\d)')
+
+
 def telegram_images(page: str) -> Dict[str, List[str]]:
     """Post url -> its photo and video-thumbnail links, from a t.me/s/<channel> page."""
     images = {}
@@ -93,21 +97,37 @@ def telegram_images(page: str) -> Dict[str, List[str]]:
     return images
 
 
-def telegram_posts() -> List[dict]:
+def telegram_dates(page: str) -> Dict[str, str]:
+    """Post url -> the day it was posted (YYYY-MM-DD)."""
+    dates = {}
+    for post, block in _MSG.findall(page):
+        if m := _TG_DATE.search(block):
+            dates[f"https://t.me/{post}"] = m.group(1)
+    return dates
+
+
+def telegram_posts(since: Optional[str] = None) -> List[dict]:
+    """The channels' latest posts: TELEGRAM_PAGES pages, or back to the day `since`."""
     tg = TelegramScraper()
     posts = []
     for channel in TELEGRAM_CHANNELS:
-        before = None
-        for _ in range(TELEGRAM_PAGES):
+        before, pages = None, 0
+        while since or pages < TELEGRAM_PAGES:
             page = tg._get(f"https://t.me/s/{channel}" + (f"?before={before}" if before else ""))
             batch = tg._parse_page(page) if page else []
             if not batch:
                 break
-            images = telegram_images(page)
-            posts += [{"url": p["url"], "source": "Telegram", "text": p["text"], "mentions": [],
-                       "image_links": images.get(p["url"], [])}
-                      for p in batch if p["text"].strip()]
+            pages += 1
+            images, dates = telegram_images(page), telegram_dates(page)
+            posts += [{"url": p["url"], "source": "Telegram", "posted_on": dates.get(p["url"], ""),
+                       "text": p["text"], "mentions": [], "image_links": images.get(p["url"], [])}
+                      for p in batch if p["text"].strip() and (not since or dates.get(p["url"], "9") >= since)]
             before = min(p["id"] for p in batch)
+            oldest = min((dates[p["url"]] for p in batch if p["url"] in dates), default="")
+            if since and oldest and oldest < since:
+                break
+            if pages % 10 == 0:
+                print(f"[posts] {channel}: back to {oldest}...")
             time.sleep(1)
     return posts
 
@@ -151,9 +171,9 @@ def tiktok_post(url: str) -> Optional[dict]:
             "image_links": photos or [c for c in (video.get("originCover"), video.get("cover")) if c][:1]}
 
 
-def fetch(tiktok_urls: List[str]):
+def fetch(tiktok_urls: List[str], since: Optional[str] = None):
     seen = {r["url"] for r in _read_csv(SEEN_FILE)}
-    posts = telegram_posts()
+    posts = telegram_posts(since)
     for url in tiktok_urls:
         if (post := tiktok_post(url)) and post["text"].strip():
             posts.append(post)
@@ -336,7 +356,9 @@ def add(found_file: str):
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = parser.add_subparsers(dest="command", required=True)
-    sub.add_parser("fetch", help="fetch new posts").add_argument("tiktok_urls", nargs="*")
+    f = sub.add_parser("fetch", help="fetch new posts")
+    f.add_argument("tiktok_urls", nargs="*")
+    f.add_argument("--since", metavar="YYYY-MM-DD", help="go back through the channels to this day")
     sub.add_parser("add", help="add the books found in the posts").add_argument("found_file")
     sub.add_parser("grid", help="draw a pixel grid on an image").add_argument("image")
     c = sub.add_parser("crop", help="cut a cover out of a photo")
@@ -345,7 +367,7 @@ def main():
     c.add_argument("--erase", nargs="+", metavar="X,Y,W,H", help="boxes in the crop to paint over")
     args = parser.parse_args()
     if args.command == "fetch":
-        fetch(args.tiktok_urls)
+        fetch(args.tiktok_urls, args.since)
     elif args.command == "add":
         add(args.found_file)
     elif args.command == "grid":
